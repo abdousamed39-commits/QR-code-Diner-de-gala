@@ -44,9 +44,10 @@
       font-size: 0.95rem;
       margin-bottom: 0.75rem;
     }
-    .row { display: flex; gap: 0.5rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
     button {
       flex: 1;
+      min-width: 130px;
       padding: 0.8rem 1rem;
       border-radius: 10px;
       border: none;
@@ -56,6 +57,7 @@
     }
     .btn-gold { background: var(--gold); color: #000; }
     .btn-dark { background: #242424; color: #fff; }
+    .btn-outline { background: transparent; color: var(--gold); border: 1px solid rgba(212,175,55,0.5); }
     #reader { width: 100%; border-radius: 12px; overflow: hidden; }
     .status-box {
       border-radius: 14px;
@@ -68,6 +70,11 @@
     .status-ORANGE { display: block; background: rgba(245,158,11,0.16); border: 1px solid var(--orange); color: #fcd34d; }
     .status-RED { display: block; background: rgba(239,68,68,0.16); border: 1px solid var(--red); color: #fca5a5; }
     .meta { font-weight: 400; font-size: 0.88rem; margin-top: 0.4rem; color: var(--text); }
+    .manual-box {
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
     .history-item {
       font-size: 0.85rem;
       padding: 0.55rem 0;
@@ -82,7 +89,7 @@
 </head>
 <body>
   <h1>Contrôle Entrée — Gala</h1>
-  <p class="sub">Scannez le QR code du billet pour valider l'accès et bloquer les doublons.</p>
+  <p class="sub">Scannez le QR code signé pour valider l'accès, ou utilisez la recherche manuelle pour les anciens billets.</p>
 
   <div class="card">
     <label for="staffPin">Code PIN Staff (en-tête x-staff-pin)</label>
@@ -92,6 +99,14 @@
       <button class="btn-dark" id="stopBtn" type="button">Arrêter</button>
     </div>
     <div id="statusBox" class="status-box"></div>
+
+    <div class="manual-box">
+      <label for="manualRef">Repli manuel — Référence ancien billet (sans HMAC)</label>
+      <div class="row">
+        <input type="text" id="manualRef" placeholder="Ex : BTE-704646" style="margin-bottom:0;flex:2;" />
+        <button class="btn-outline" id="lookupBtn" type="button">Vérifier réf.</button>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -105,8 +120,10 @@
 
   <script>
     const pinInput = document.getElementById("staffPin");
+    const manualRefInput = document.getElementById("manualRef");
     const statusBox = document.getElementById("statusBox");
     const historyEl = document.getElementById("history");
+
     pinInput.value = sessionStorage.getItem("bte_staff_pin") || "";
     pinInput.addEventListener("input", () => sessionStorage.setItem("bte_staff_pin", pinInput.value.trim()));
 
@@ -122,7 +139,7 @@
           sig: (url.searchParams.get("sig") || "").trim()
         };
       } catch {
-        const refMatch = text.match(/ref=([^&\s|]+)/i);
+        const refMatch = text.match(/ref(?:érence)?\s*[:=]\s*([A-Z0-9-]+)/i);
         const sigMatch = text.match(/sig=([^&\s|]+)/i);
         return {
           ref: refMatch ? decodeURIComponent(refMatch[1]).trim().toUpperCase() : "",
@@ -136,13 +153,72 @@
       const div = document.createElement("div");
       div.className = "history-item";
       const time = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      div.innerHTML = `<span>${label}</span><strong style="color:${color === "GREEN" ? "#6ee7b7" : color === "ORANGE" ? "#fcd34d" : "#fca5a5"}">${color} · ${time}</strong>`;
+      const colorHex = color === "GREEN" ? "#6ee7b7" : color === "ORANGE" ? "#fcd34d" : "#fca5a5";
+      div.innerHTML = `<span>${label}</span><strong style="color:${colorHex}">${color} · ${time}</strong>`;
       historyEl.prepend(div);
     }
 
     function showStatus(color, title, detail) {
       statusBox.className = `status-box status-${color}`;
       statusBox.innerHTML = `<div>${title}</div><div class="meta">${detail}</div>`;
+    }
+
+    async function lookupManualRef(rawRef) {
+      const ref = (rawRef || "").trim().toUpperCase();
+      if (!/^BTE-\d{4,8}$/.test(ref)) {
+        showStatus("RED", "Référence invalide", "Saisissez une référence au format BTE-123456.");
+        return;
+      }
+
+      const pin = pinInput.value.trim();
+      if (!pin) {
+        showStatus("ORANGE", "PIN manquant", "Saisissez le code PIN staff avant de vérifier une référence.");
+        return;
+      }
+
+      showStatus("ORANGE", "Recherche manuelle...", `Vérification de ${ref} (sans signature HMAC)`);
+
+      try {
+        const res = await fetch("/api/tickets/lookup", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-staff-pin": pin
+          },
+          body: JSON.stringify({ ref })
+        });
+
+        if (res.status === 404) {
+          showStatus("RED", "RÉFÉRENCE INTROUVABLE", `${ref} n'existe pas dans la base.`);
+          pushHistory(`${ref} · Introuvable`, "RED");
+          return;
+        }
+
+        if (!res.ok) {
+          throw new Error("Lookup indisponible");
+        }
+
+        const data = await res.json();
+        const t = data.ticket || {};
+        if (t.used_at) {
+          showStatus("RED", "DÉJÀ SCANNÉ", `${ref} — ${t.full_name || ""} (utilisé le ${t.used_at})`);
+          pushHistory(`${ref} · Déjà utilisé`, "RED");
+        } else if (t.paid) {
+          showStatus("ORANGE", "PAYÉ (REPLI MANUEL)", `${ref} — ${t.full_name || ""} (${t.tier || ""} x${t.qty || ""}). Confirmez avec le chef d'accueil.`);
+          pushHistory(`${ref} · Manuel OK`, "ORANGE");
+        } else {
+          showStatus("ORANGE", "PAIEMENT NON CONFIRMÉ", `${ref} — ${t.full_name || ""} (${t.amount_mru || ""} MRU)`);
+          pushHistory(`${ref} · Non payé`, "ORANGE");
+        }
+      } catch {
+        // Secours si /api/tickets/lookup n'est pas encore déployé sur Cloudflare Pages
+        showStatus(
+          "ORANGE",
+          "VÉRIFICATION MANUELLE REQUISE",
+          `Ancien billet ${ref} sans signature HMAC. Vérifiez le paiement WhatsApp / Google Sheet avant d'ouvrir l'accès.`
+        );
+        pushHistory(`${ref} · Contrôle manuel`, "ORANGE");
+      }
     }
 
     async function handleScan(decodedText) {
@@ -159,8 +235,15 @@
 
       const { ref, sig } = extractRefAndSig(decodedText);
       if (!ref || !sig) {
-        showStatus("RED", "QR non reconnu", "Ce QR code ne contient pas une référence et une signature valides.");
-        pushHistory("QR invalide", "RED");
+        if (ref) manualRefInput.value = ref;
+        showStatus(
+          "ORANGE",
+          "ANCIEN QR DÉTECTÉ (SANS SIGNATURE)",
+          ref
+            ? `Référence ${ref} préremplie. Cliquez sur « Vérifier réf. » pour le repli manuel.`
+            : "Ce QR code ne contient pas de signature HMAC valide."
+        );
+        pushHistory(ref ? `${ref} · Sans HMAC` : "QR sans HMAC", "ORANGE");
         return;
       }
 
@@ -199,6 +282,10 @@
         showStatus("RED", "Erreur réseau", "Impossible de joindre /api/tickets/redeem.");
       }
     }
+
+    document.getElementById("lookupBtn").addEventListener("click", () => {
+      lookupManualRef(manualRefInput.value);
+    });
 
     document.getElementById("startBtn").addEventListener("click", async () => {
       if (typeof Html5Qrcode === "undefined") {
