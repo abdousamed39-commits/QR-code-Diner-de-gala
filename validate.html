@@ -3,245 +3,203 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Validation - Bougal Tall Events (STAFF)</title>
+<title>QR Code - Valider & Vérifier | Bougal Tall Events</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Arial,sans-serif;background:#060606;color:#fff;padding:16px}
   .box{max-width:520px;margin:0 auto}
-  h1{color:#f3e5ab;font-size:22px;text-align:center}
+  h1{color:#f3e5ab;text-align:center;font-size:22px}
   .sub{color:#aaa;text-align:center;font-size:13px;margin:6px 0 16px}
-  .tabs{display:flex;gap:8px;margin-bottom:14px}
-  .tabs button{flex:1;padding:12px;border-radius:999px;border:1px solid #d4af37;background:#111;color:#fff;cursor:pointer;font-weight:600}
-  .tabs button.active{background:#d4af37;color:#000;font-weight:800}
-  .card{background:#111;border:1px solid #333;border-radius:16px;padding:16px;margin-bottom:12px}
-  .card h3{color:#f3e5ab;margin-bottom:10px;font-size:16px}
-  input,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid #333;background:#000;color:#fff;font-size:15px;margin-bottom:10px}
-  input{text-transform:uppercase}
-  input.no-upper, textarea{text-transform:none}
-  .btn{width:100%;padding:14px;border-radius:999px;border:none;background:#d4af37;color:#000;font-weight:800;font-size:16px;cursor:pointer;margin-bottom:8px}
-  .btn-green{background:#10b981;color:#fff}
-  .btn-dark{background:transparent;color:#f3e5ab;border:1px solid #d4af37}
+  .card{background:#111;border:1px solid #333;border-radius:16px;padding:16px;margin-bottom:14px}
+  .card.validate{border-color:#10b981}
+  .card.verify{border-color:#d4af37}
+  .card h2{font-size:18px;margin-bottom:6px}
+  .card p{color:#aaa;font-size:13px;margin-bottom:12px}
+  input{width:100%;padding:13px;border-radius:10px;border:1px solid #333;background:#000;color:#fff;font-size:16px;margin-bottom:10px;text-transform:uppercase}
+  input.no-upper{text-transform:none}
+  button{width:100%;padding:14px;border-radius:999px;border:none;font-weight:800;font-size:16px;cursor:pointer;margin-bottom:8px}
+  .btn-validate{background:#10b981;color:#fff}
+  .btn-verify{background:#d4af37;color:#000}
+  .btn-cam{background:transparent;color:#f3e5ab;border:1px solid #d4af37}
   .btn-grey{background:#222;color:#ccc;border:1px solid #444}
-  .result{margin-top:12px;padding:16px;border-radius:12px;display:none;text-align:center;font-weight:800;font-size:18px}
+  .result{margin-top:10px;padding:16px;border-radius:12px;display:none;text-align:center;font-weight:800;font-size:18px}
   .ok{background:#065f46;border:1px solid #10b981}
   .used{background:#7f1d1d;border:1px solid #ef4444}
   .bad{background:#422006;border:1px solid #f59e0b;color:#fde68a}
-  .detail{margin-top:8px;font-size:14px;font-weight:400}
-  .item{background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .detail{margin-top:6px;font-size:14px;font-weight:400}
+  .item{background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
   .item b{color:#f3e5ab}
   .item small{color:#aaa;display:block}
-  .mini{padding:8px 12px;border-radius:999px;border:none;cursor:pointer;font-weight:700;white-space:nowrap}
   #reader{width:100%;border-radius:12px;overflow:hidden;margin-bottom:10px;display:none}
-  .count{margin:10px 0;font-weight:700}
-  .small{font-size:12px;color:#777;text-align:center;margin-top:14px;line-height:1.5}
-  .row{display:flex;gap:8px}
-  .row button{flex:1}
+  .count{font-weight:700;margin:8px 0}
+  .small{font-size:12px;color:#777;text-align:center;margin-top:12px;line-height:1.5}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tabs button{flex:1;padding:11px;border-radius:999px;border:1px solid #d4af37;background:#111;color:#fff}
+  .tabs button.active{background:#d4af37;color:#000}
 </style>
 </head>
 <body>
 <div class="box">
-  <h1>🎟️ VALIDATION - STAFF</h1>
-  <p class="sub">Bougal Tall Events - Ne partage pas ce lien aux clients<br>Un billet = 1 seule entrée</p>
+  <h1>🎟️ QR CODE - GALA</h1>
+  <p class="sub">Bougal Tall Events - Staff uniquement<br>Un billet = 1 seule entrée</p>
 
   <div class="tabs">
-    <button id="tab1" class="active" onclick="showTab(1)">1. APPROUVER</button>
-    <button id="tab2" onclick="showTab(2)">2. ENTRÉE</button>
-    <button id="tab3" onclick="showTab(3)">3. TRANSFERT</button>
+    <button id="b1" class="active" onclick="show(1)">PARTIE 1 : VALIDER</button>
+    <button id="b2" onclick="show(2)">PARTIE 2 : VÉRIFIER</button>
   </div>
 
-  <!-- 1. APPROUVER -->
-  <div id="page1">
-    <div class="card">
-      <h3>Ajouter un paiement reçu sur WhatsApp</h3>
-      <input id="newRef" placeholder="REF : BTE-123456">
-      <input id="newNom" class="no-upper" placeholder="Nom du client">
-      <input id="newTier" class="no-upper" placeholder="Ex: VIP x1">
-      <button class="btn btn-green" onclick="approveTicket()">✅ APPROUVER CE BILLET</button>
-      <div id="msg1" class="result"></div>
+  <!-- ===== PARTIE 1 : VALIDER ===== -->
+  <div id="p1">
+    <div class="card validate">
+      <h2>✅ PARTIE 1 : VALIDER UN BILLET</h2>
+      <p>Tu utilises ça quand le client t'a payé sur WhatsApp. Tu valides son billet pour qu'il puisse entrer.</p>
+      <input id="vRef" placeholder="REF : BTE-123456">
+      <input id="vNom" class="no-upper" placeholder="Nom du client">
+      <input id="vTier" class="no-upper" placeholder="Ex : VIP x1">
+      <button class="btn-validate" onclick="doValidate()">✅ VALIDER CE BILLET</button>
+      <div id="r1" class="result"></div>
     </div>
-    <div class="count">Billets approuvés : <span id="countValid">0</span> • Déjà entrés : <span id="countUsed1">0</span></div>
+    <div class="count">Billets validés : <span id="cValid">0</span></div>
     <div id="listValid"></div>
+    <button class="btn-grey" onclick="exportData()">📤 EXPORTER LA LISTE (pour le staff)</button>
+    <textarea id="exportBox" rows="3" style="width:100%;padding:10px;border-radius:10px;background:#000;color:#fff;border:1px solid #333;margin-top:8px" readonly placeholder="Code d'export..."></textarea>
+    <button class="btn-grey" onclick="copyExport()" style="margin-top:8px">Copier le code</button>
   </div>
 
-  <!-- 2. ENTRÉE -->
-  <div id="page2" style="display:none">
-    <div class="card">
-      <h3>Scanner à l'entrée</h3>
+  <!-- ===== PARTIE 2 : VÉRIFIER ===== -->
+  <div id="p2" style="display:none">
+    <div class="card verify">
+      <h2>🔍 PARTIE 2 : VÉRIFIER À L'ENTRÉE</h2>
+      <p>Tu utilises ça à l'entrée. Tu scanne ou tu tapes la REF. Ça te dit si c'est validé ou pas validé.</p>
       <div id="reader"></div>
-      <button class="btn btn-dark" id="scanBtn" onclick="toggleScanner()">📷 OUVRIR LA CAMÉRA POUR SCANNER</button>
-      <input id="scanRef" placeholder="OU TAPE LA REF : BTE-123456">
-      <button class="btn" onclick="validateTicket()">VÉRIFIER</button>
-      <div id="msg2" class="result"></div>
+      <button class="btn-cam" id="scanBtn" onclick="toggleScan()">📷 SCANNER LE QR</button>
+      <input id="vCheck" placeholder="OU TAPE LA REF : BTE-123456">
+      <button class="btn-verify" onclick="doVerify()">🔍 VÉRIFIER</button>
+      <div id="r2" class="result"></div>
     </div>
-    <div class="count">Déjà entrés : <span id="countUsed">0</span></div>
+    <div class="count">Déjà entrés : <span id="cUsed">0</span></div>
     <div id="listUsed"></div>
-    <button class="btn btn-grey" onclick="resetUsed()">🔄 Remettre les entrées à 0 (avant l'événement seulement)</button>
-  </div>
-
-  <!-- 3. TRANSFERT -->
-  <div id="page3" style="display:none">
-    <div class="card">
-      <h3>📤 Envoyer la liste à ton staff</h3>
-      <p style="color:#aaa;font-size:13px;margin-bottom:10px">1. Clique sur EXPORTER, ça copie tout.<br>2. Envoie le texte à ton staff sur WhatsApp.<br>3. Lui, il colle dans IMPORTER sur son téléphone.</p>
-      <button class="btn" onclick="exportData()">📤 EXPORTER / COPIER LA LISTE</button>
-      <textarea id="exportBox" rows="4" readonly placeholder="Ton code d'export va apparaître ici..."></textarea>
-      <div class="row">
-        <button class="btn btn-dark" onclick="copyExport()">Copier</button>
-        <button class="btn btn-dark" onclick="shareWhatsApp()">Envoyer sur WhatsApp</button>
-      </div>
-    </div>
-    <div class="card">
-      <h3>📥 Recevoir la liste (Staff)</h3>
-      <p style="color:#aaa;font-size:13px;margin-bottom:10px">Colle le code reçu sur WhatsApp ici, puis clique sur IMPORTER.</p>
-      <textarea id="importBox" rows="4" placeholder="Colle le code reçu ici..."></textarea>
-      <button class="btn btn-green" onclick="importData()">📥 IMPORTER LA LISTE</button>
-      <div id="msg3" class="result"></div>
+    <button class="btn-grey" onclick="resetUsed()">🔄 Remettre les entrées à 0</button>
+    <div style="margin-top:14px" class="card">
+      <h2 style="font-size:15px">📥 IMPORTER LA LISTE DU BOSS</h2>
+      <p>Si le boss t'a envoyé un code sur WhatsApp, colle-le ici.</p>
+      <textarea id="importBox" rows="3" style="width:100%;padding:10px;border-radius:10px;background:#000;color:#fff;border:1px solid #333;text-transform:none" placeholder="Colle le code BTE-EXPORT:... ici"></textarea>
+      <button class="btn-validate" onclick="importData()" style="margin-top:8px">📥 IMPORTER</button>
+      <div id="r3" class="result"></div>
     </div>
   </div>
 
-  <p class="small">Astuce : Utilise TOUJOURS le même téléphone pour APPROUVER et SCANNER si possible.<br>Si ce n'est pas le même, utilise l'onglet TRANSFERT juste avant l'événement.</p>
+  <p class="small">Mode d'emploi :<br>1. Client paie → PARTIE 1 → VALIDER<br>2. Jour J → PARTIE 2 → VÉRIFIER<br>✅ VALIDÉ = laisse entrer<br>❌ PAS VALIDÉ = refuse<br>❌ DÉJÀ UTILISÉ = photocopie, refuse</p>
 </div>
 
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>
+// --- Mémoire ---
 function getValid(){ return JSON.parse(localStorage.getItem('validTickets')||'[]'); }
 function getUsed(){ return JSON.parse(localStorage.getItem('usedTickets')||'[]'); }
 function saveValid(l){ localStorage.setItem('validTickets', JSON.stringify(l)); }
 function saveUsed(l){ localStorage.setItem('usedTickets', JSON.stringify(l)); }
-
-function showTab(n){
-  document.getElementById('page1').style.display = n===1?'block':'none';
-  document.getElementById('page2').style.display = n===2?'block':'none';
-  document.getElementById('page3').style.display = n===3?'block':'none';
-  document.getElementById('tab1').classList.toggle('active', n===1);
-  document.getElementById('tab2').classList.toggle('active', n===2);
-  document.getElementById('tab3').classList.toggle('active', n===3);
+// Nettoie le QR : si c'est "BTE-123456" ou "https://...?ref=BTE-123456" ou "Ref: BTE-123456" -> on garde juste BTE-123456
+function cleanRef(raw){
+  if(!raw) return "";
+  const m = raw.toUpperCase().match(/BTE-\d{6}/);
+  return m ? m[0] : raw.trim().toUpperCase();
+}
+function show(n){
+  document.getElementById('p1').style.display = n===1?'block':'none';
+  document.getElementById('p2').style.display = n===2?'block':'none';
+  document.getElementById('b1').classList.toggle('active', n===1);
+  document.getElementById('b2').classList.toggle('active', n===2);
   render();
 }
-
-function approveTicket(){
-  const ref = document.getElementById('newRef').value.trim().toUpperCase();
-  const nom = document.getElementById('newNom').value.trim();
-  const tier = document.getElementById('newTier').value.trim();
-  const msg = document.getElementById('msg1');
+// --- PARTIE 1 : VALIDER ---
+function doValidate(){
+  const ref = cleanRef(document.getElementById('vRef').value);
+  const nom = document.getElementById('vNom').value.trim();
+  const tier = document.getElementById('vTier').value.trim();
+  const msg = document.getElementById('r1');
   msg.style.display='block';
   if(!ref || !nom){ msg.className='result bad'; msg.innerHTML='⚠️ Mets la REF + le NOM'; return; }
   const valid = getValid();
-  if(valid.find(t=>t.ref===ref)){ msg.className='result bad'; msg.innerHTML='⚠️ Déjà approuvé'; return; }
+  if(valid.find(t=>t.ref===ref)){ msg.className='result bad'; msg.innerHTML='⚠️ Déjà validé'; return; }
   valid.push({ref, nom, tier});
   saveValid(valid);
-  msg.className='result ok'; msg.innerHTML='✅ Billet approuvé !';
-  document.getElementById('newRef').value=''; document.getElementById('newNom').value=''; document.getElementById('newTier').value='';
+  msg.className='result ok'; msg.innerHTML='✅ BILLET VALIDÉ !<div class="detail">'+ref+' - '+nom+'</div>';
+  document.getElementById('vRef').value=''; document.getElementById('vNom').value=''; document.getElementById('vTier').value='';
   render();
 }
-
-function validateTicket(){
-  const ref = document.getElementById('scanRef').value.trim().toUpperCase();
-  const msg = document.getElementById('msg2');
+// --- PARTIE 2 : VÉRIFIER ---
+function doVerify(){
+  const ref = cleanRef(document.getElementById('vCheck').value);
+  const msg = document.getElementById('r2');
   msg.style.display='block';
-  if(!ref){ msg.className='result bad'; msg.innerHTML='⚠️ Entre une ref'; return; }
-  const valid = getValid();
-  const used = getUsed();
+  if(!ref){ msg.className='result bad'; msg.innerHTML='⚠️ Mets une REF'; return; }
+  const valid = getValid(); const used = getUsed();
   const ticket = valid.find(t=>t.ref===ref);
   if(used.find(t=>t.ref===ref)){
-    msg.className='result used'; msg.innerHTML='❌ DÉJÀ UTILISÉ<br><div class="detail">Ce billet est déjà entré. Refuse.</div>'; return;
+    msg.className='result used'; msg.innerHTML='❌ DÉJÀ UTILISÉ<div class="detail">Ce billet est déjà entré. Refuse.</div>'; return;
   }
   if(ticket){
     used.push(ticket); saveUsed(used);
-    msg.className='result ok'; msg.innerHTML=`✅ VALIDE - LAISSE ENTRER<div class="detail">${ticket.nom} - ${ticket.tier||''}<br>Ref: ${ticket.ref}</div>`;
+    msg.className='result ok'; msg.innerHTML='✅ VALIDÉ - LAISSE ENTRER<div class="detail">'+ticket.nom+' - '+(ticket.tier||'')+'<br>'+ticket.ref+'</div>';
     render(); return;
   }
-  msg.className='result used'; msg.innerHTML='❌ INVALIDE<br><div class="detail">Pas approuvé par toi. Faux billet ou pas encore payé.</div>';
+  msg.className='result used'; msg.innerHTML='❌ PAS VALIDÉ<div class="detail">Ce billet n\'a pas été validé. Soit pas payé, soit faux billet. Refuse.</div>';
 }
-
-let scanner = null, scanning = false;
-async function toggleScanner(){
-  const btn = document.getElementById('scanBtn');
-  const readerEl = document.getElementById('reader');
-  if(scanning){
-    try{ await scanner.stop(); await scanner.clear(); }catch(e){}
-    scanning = false; readerEl.style.display='none'; btn.textContent='📷 OUVRIR LA CAMÉRA POUR SCANNER'; return;
-  }
-  readerEl.style.display='block';
-  scanner = new Html5Qrcode("reader");
+// --- SCANNER ---
+let scanner=null, scanning=false;
+async function toggleScan(){
+  const btn=document.getElementById('scanBtn'); const el=document.getElementById('reader');
+  if(scanning){ try{ await scanner.stop(); await scanner.clear(); }catch(e){} scanning=false; el.style.display='none'; btn.textContent='📷 SCANNER LE QR'; return; }
+  el.style.display='block'; scanner=new Html5Qrcode("reader");
   try{
-    await scanner.start({facingMode:"environment"}, {fps:10, qrbox:{width:250, height:250}},
-      (decoded)=>{
-        document.getElementById('scanRef').value = decoded.trim().toUpperCase();
-        toggleScanner();
-        validateTicket();
-      }, ()=>{});
-    scanning = true; btn.textContent='❌ FERMER LA CAMÉRA';
-  }catch(e){
-    alert("Caméra bloquée. Autorise la caméra dans ton navigateur, ou tape la REF à la main.");
-    readerEl.style.display='none';
-  }
+    await scanner.start({facingMode:"environment"}, {fps:10, qrbox:{width:250,height:250}}, (decoded)=>{
+      document.getElementById('vCheck').value = decoded;
+      toggleScan(); doVerify();
+    }, ()=>{});
+    scanning=true; btn.textContent='❌ FERMER LA CAMÉRA';
+  }catch(e){ alert('Caméra bloquée. Autorise la caméra ou tape la REF à la main.'); el.style.display='none'; }
 }
-
+// --- AFFICHAGE + EXPORT/IMPORT ---
 function render(){
-  const valid = getValid(); const used = getUsed();
-  document.getElementById('countValid').textContent = valid.length;
-  document.getElementById('countUsed').textContent = used.length;
-  document.getElementById('countUsed1').textContent = used.length;
-  document.getElementById('listValid').innerHTML = valid.map(t=>`<div class="item"><div><b>${t.ref}</b><small>${t.nom} - ${t.tier||''}</small></div><button class="mini" style="background:#ef4444;color:#fff" onclick="removeValid('${t.ref}')">Supprimer</button></div>`).join('') || '<p style="color:#777">Aucun billet approuvé.</p>';
-  document.getElementById('listUsed').innerHTML = used.map(t=>`<div class="item"><div><b>${t.ref}</b><small>${t.nom}</small></div><span>✅ Entré</span></div>`).join('') || '<p style="color:#777">Personne entré pour le moment.</p>';
-}
-function removeValid(ref){
-  if(!confirm('Supprimer ce billet ?')) return;
-  saveValid(getValid().filter(t=>t.ref!==ref));
-  render();
+  const valid=getValid(); const used=getUsed();
+  document.getElementById('cValid').textContent=valid.length;
+  document.getElementById('cUsed').textContent=used.length;
+  document.getElementById('listValid').innerHTML = valid.map(t=>`<div class="item"><div><b>${t.ref}</b><small>${t.nom} - ${t.tier||''}</small></div><span>✅ Validé</span></div>`).join('') || '<p style="color:#777">Aucun billet validé.</p>';
+  document.getElementById('listUsed').innerHTML = used.map(t=>`<div class="item"><div><b>${t.ref}</b><small>${t.nom}</small></div><span>✅ Entré</span></div>`).join('') || '<p style="color:#777">Personne entré.</p>';
 }
 function resetUsed(){
   if(!confirm('Remettre les entrées à 0 ? Fais ça seulement AVANT l\'événement.')) return;
   localStorage.removeItem('usedTickets'); render();
-  alert('Remis à 0 !');
 }
-
-// ===== EXPORTER / IMPORTER =====
 function exportData(){
-  const data = { valid: getValid(), used: getUsed(), exportedAt: new Date().toISOString() };
-  const code = "BTE-EXPORT:" + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-  document.getElementById('exportBox').value = code;
-  document.getElementById('exportBox').select();
-  try{ document.execCommand('copy'); alert('Copié ! Envoie-le sur WhatsApp à ton staff.'); }catch(e){ alert('Copie le texte manuellement.'); }
+  const data={valid:getValid(), used:getUsed()};
+  const code="BTE-EXPORT:"+btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  document.getElementById('exportBox').value=code;
+  alert('Copié ! Envoie ce code à ton staff sur WhatsApp.');
 }
 function copyExport(){
-  const el = document.getElementById('exportBox');
-  el.select(); try{ document.execCommand('copy'); alert('Copié !'); }catch(e){ alert('Copie manuellement.'); }
-}
-function shareWhatsApp(){
-  const code = document.getElementById('exportBox').value;
-  if(!code){ alert('Clique d\'abord sur EXPORTER'); return; }
-  const msg = encodeURIComponent("Voici la liste des billets validés Gala :\n\n" + code + "\n\nColle ce code dans validate.html > onglet TRANSFERT > IMPORTER");
-  window.open("https://wa.me/?text=" + msg, "_blank");
+  const el=document.getElementById('exportBox'); el.select();
+  try{ document.execCommand('copy'); alert('Copié !'); }catch(e){ alert('Copie manuellement.'); }
 }
 function importData(){
-  const raw = document.getElementById('importBox').value.trim();
-  const msg = document.getElementById('msg3');
-  msg.style.display='block';
+  const raw=document.getElementById('importBox').value.trim();
+  const msg=document.getElementById('r3'); msg.style.display='block';
   try{
     if(!raw.startsWith("BTE-EXPORT:")) throw new Error("bad");
-    const json = decodeURIComponent(escape(atob(raw.replace("BTE-EXPORT:","").trim())));
-    const data = JSON.parse(json);
-    if(!data.valid) throw new Error("bad");
-    // Fusion : on garde les anciens + les nouveaux sans doublons
-    const valid = getValid(); const used = getUsed();
+    const data=JSON.parse(decodeURIComponent(escape(atob(raw.replace("BTE-EXPORT:","").trim()))));
+    const valid=getValid(); const used=getUsed();
     data.valid.forEach(t=>{ if(!valid.find(x=>x.ref===t.ref)) valid.push(t); });
     (data.used||[]).forEach(t=>{ if(!used.find(x=>x.ref===t.ref)) used.push(t); });
     saveValid(valid); saveUsed(used);
-    msg.className='result ok'; msg.innerHTML=`✅ Import réussi ! ${valid.length} billets approuvés, ${used.length} déjà entrés.`;
-    document.getElementById('importBox').value='';
-    render();
-  }catch(e){
-    msg.className='result bad'; msg.innerHTML='❌ Code invalide. Vérifie que tu as copié tout le code.';
-  }
+    msg.className='result ok'; msg.innerHTML='✅ Import réussi ! '+valid.length+' validés.';
+    document.getElementById('importBox').value=''; render();
+  }catch(e){ msg.className='result bad'; msg.innerHTML='❌ Code invalide.'; }
 }
-
-// Si on arrive via ?ref=BTE-xxxx -> onglet Entrée + vérif auto
-window.onload = function(){
-  const p = new URLSearchParams(window.location.search);
-  const ref = p.get('ref');
-  if(ref){ showTab(2); document.getElementById('scanRef').value = ref.toUpperCase(); validateTicket(); }
+window.onload=function(){
+  const p=new URLSearchParams(window.location.search);
+  const ref=p.get('ref');
+  if(ref){ show(2); document.getElementById('vCheck').value=ref; doVerify(); }
   else render();
 }
 </script>
