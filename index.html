@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan Billets — Bougal Tall Events</title>
+  <style>
+    :root {
+      --bg: #080808;
+      --card: #141414;
+      --gold: #d4af37;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 1.25rem;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    h1 { color: var(--gold); font-size: 1.35rem; margin-bottom: 0.25rem; }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      border-radius: 16px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+    input {
+      width: 100%;
+      padding: 0.75rem 0.9rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: #0b0b0b;
+      color: #fff;
+      font-size: 0.95rem;
+      margin-bottom: 0.75rem;
+    }
+    .row { display: flex; gap: 0.5rem; }
+    button {
+      flex: 1;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .btn-gold { background: var(--gold); color: #000; }
+    .btn-dark { background: #242424; color: #fff; }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; }
+    .status-box {
+      border-radius: 14px;
+      padding: 1rem;
+      font-weight: 700;
+      display: none;
+      margin-top: 0.75rem;
+    }
+    .status-GREEN { display: block; background: rgba(16,185,129,0.16); border: 1px solid var(--green); color: #6ee7b7; }
+    .status-ORANGE { display: block; background: rgba(245,158,11,0.16); border: 1px solid var(--orange); color: #fcd34d; }
+    .status-RED { display: block; background: rgba(239,68,68,0.16); border: 1px solid var(--red); color: #fca5a5; }
+    .meta { font-weight: 400; font-size: 0.88rem; margin-top: 0.4rem; color: var(--text); }
+    .history-item {
+      font-size: 0.85rem;
+      padding: 0.55rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .history-item:last-child { border-bottom: none; }
+  </style>
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+</head>
+<body>
+  <h1>Contrôle Entrée — Gala</h1>
+  <p class="sub">Scannez le QR code du billet pour valider l'accès et bloquer les doublons.</p>
+
+  <div class="card">
+    <label for="staffPin">Code PIN Staff (en-tête x-staff-pin)</label>
+    <input type="password" id="staffPin" placeholder="Ex : GALA-2027" autocomplete="off" />
+    <div class="row">
+      <button class="btn-gold" id="startBtn" type="button">Activer caméra</button>
+      <button class="btn-dark" id="stopBtn" type="button">Arrêter</button>
+    </div>
+    <div id="statusBox" class="status-box"></div>
+  </div>
+
+  <div class="card">
+    <div id="reader"></div>
+  </div>
+
+  <div class="card">
+    <label>Derniers scans</label>
+    <div id="history"><span style="color:var(--muted);font-size:0.85rem;">Aucun scan pour l'instant.</span></div>
+  </div>
+
+  <script>
+    const pinInput = document.getElementById("staffPin");
+    const statusBox = document.getElementById("statusBox");
+    const historyEl = document.getElementById("history");
+    pinInput.value = sessionStorage.getItem("bte_staff_pin") || "";
+    pinInput.addEventListener("input", () => sessionStorage.setItem("bte_staff_pin", pinInput.value.trim()));
+
+    let scanner = null;
+    let lastDecoded = "";
+    let lastScanAt = 0;
+
+    function extractRefAndSig(text) {
+      try {
+        const url = new URL(text);
+        return {
+          ref: (url.searchParams.get("ref") || "").trim().toUpperCase(),
+          sig: (url.searchParams.get("sig") || "").trim()
+        };
+      } catch {
+        const refMatch = text.match(/ref=([^&\s|]+)/i);
+        const sigMatch = text.match(/sig=([^&\s|]+)/i);
+        return {
+          ref: refMatch ? decodeURIComponent(refMatch[1]).trim().toUpperCase() : "",
+          sig: sigMatch ? decodeURIComponent(sigMatch[1]).trim() : ""
+        };
+      }
+    }
+
+    function pushHistory(label, color) {
+      if (historyEl.querySelector("span")) historyEl.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = "history-item";
+      const time = new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      div.innerHTML = `<span>${label}</span><strong style="color:${color === "GREEN" ? "#6ee7b7" : color === "ORANGE" ? "#fcd34d" : "#fca5a5"}">${color} · ${time}</strong>`;
+      historyEl.prepend(div);
+    }
+
+    function showStatus(color, title, detail) {
+      statusBox.className = `status-box status-${color}`;
+      statusBox.innerHTML = `<div>${title}</div><div class="meta">${detail}</div>`;
+    }
+
+    async function handleScan(decodedText) {
+      const now = Date.now();
+      if (decodedText === lastDecoded && now - lastScanAt < 2500) return;
+      lastDecoded = decodedText;
+      lastScanAt = now;
+
+      const pin = pinInput.value.trim();
+      if (!pin) {
+        showStatus("ORANGE", "PIN manquant", "Saisissez le code PIN staff avant de scanner.");
+        return;
+      }
+
+      const { ref, sig } = extractRefAndSig(decodedText);
+      if (!ref || !sig) {
+        showStatus("RED", "QR non reconnu", "Ce QR code ne contient pas une référence et une signature valides.");
+        pushHistory("QR invalide", "RED");
+        return;
+      }
+
+      showStatus("ORANGE", "Vérification en cours...", `Référence ${ref}`);
+
+      try {
+        const res = await fetch("/api/tickets/redeem", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-staff-pin": pin
+          },
+          body: JSON.stringify({ ref, sig })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.allowed) {
+          const t = data.ticket;
+          showStatus("GREEN", "ENTRÉE VALIDÉE", `${t.ref} — ${t.full_name} (${t.tier} x${t.qty})`);
+          pushHistory(`${t.ref} · ${t.full_name}`, "GREEN");
+        } else if (data.color === "ORANGE" || data.reason === "UNPAID") {
+          const t = data.ticket || {};
+          showStatus("ORANGE", "PAIEMENT NON CONFIRMÉ", `${ref} — ${t.full_name || ""} (${t.amount_mru || ""} MRU)`);
+          pushHistory(`${ref} · Non payé`, "ORANGE");
+        } else {
+          const reasonMap = {
+            ALREADY_USED: "Billet déjà scanné",
+            FAKE_OR_TAMPERED_QR: "Signature invalide / faux QR",
+            NOT_FOUND: "Référence introuvable"
+          };
+          const msg = reasonMap[data.reason] || data.error || "Accès refusé";
+          showStatus("RED", "ACCÈS REFUSÉ", `${ref} — ${msg}`);
+          pushHistory(`${ref} · ${msg}`, "RED");
+        }
+      } catch {
+        showStatus("RED", "Erreur réseau", "Impossible de joindre /api/tickets/redeem.");
+      }
+    }
+
+    document.getElementById("startBtn").addEventListener("click", async () => {
+      if (typeof Html5Qrcode === "undefined") {
+        showStatus("RED", "Scanner indisponible", "Le script html5-qrcode ne s'est pas chargé.");
+        return;
+      }
+      if (!scanner) scanner = new Html5Qrcode("reader");
+      try {
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          handleScan,
+          () => {}
+        );
+      } catch {
+        showStatus("RED", "Caméra refusée", "Autorisez l'accès caméra dans le navigateur (HTTPS requis).");
+      }
+    });
+
+    document.getElementById("stopBtn").addEventListener("click", async () => {
+      if (scanner && scanner.isScanning) await scanner.stop();
+    });
+  </script>
+</body>
+</html>
